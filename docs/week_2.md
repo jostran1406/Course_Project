@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # BÁO CÁO TUẦN 2: THIẾT KẾ HỆ THỐNG VÀ CƠ SỞ DỮ LIỆU
 
 Trong tuần này, tiến độ chủ yếu tập trung vào việc thiết kế luồng dữ liệu (DFD) để xem dữ liệu chạy từ phần cứng lên Web như thế nào, và chốt các bảng cần thiết trong Cơ sở dữ liệu.
