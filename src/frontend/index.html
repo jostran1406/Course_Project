@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Vi Phạm Giao Thông - Đồ Án KTMT</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="[suspicious link removed]">
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .navbar-custom { background-color: #1a2a3a; }
+        .card-stat { border-radius: 10px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .badge-muc1 { background-color: #ffc107; color: #000; }
+        .badge-muc2 { background-color: #fd7e14; }
+        .badge-muc3 { background-color: #dc3545; }
+    </style>
+</head>
+<body>
+
+    <!-- Thanh điều hướng Navbar -->
+    <nav class="navbar navbar-dark navbar-custom px-4 py-3">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">
+                <i class="fa-solid fa-shield-halved me-2 text-warning"></i>
+                HỆ THỐNG GIÁM SÁT NỒNG ĐỘ CỒN & VÂN TAY (IoT)
+            </span>
+            <div class="text-white">
+                <i class="fa-solid fa-user-tie me-1"></i> Cán bộ trực: <strong>Trần Văn Kiên (CB01)</strong>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4 px-4">
+        
+        <!-- Hàng thẻ thống kê Card Metrics -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card card-stat bg-white p-3 border-start border-primary border-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small">TỔNG LƯỢT KIỂM TRA</div>
+                            <h3 class="fw-bold mb-0 text-primary" id="totalChecks">--</h3>
+                        </div>
+                        <i class="fa-solid fa-clipboard-check fa-2x text-primary opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card card-stat bg-white p-3 border-start border-danger border-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small">TRƯỜNG HỢP VI PHẠM</div>
+                            <h3 class="fw-bold mb-0 text-danger" id="totalViolations">--</h3>
+                        </div>
+                        <i class="fa-solid fa-triangle-exclamation fa-2x text-danger opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card card-stat bg-white p-3 border-start border-success border-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small">TỔNG TIỀN PHẠT ƯỚC TÍNH</div>
+                            <h3 class="fw-bold mb-0 text-success" id="totalFines">-- VNĐ</h3>
+                        </div>
+                        <i class="fa-solid fa-money-bill-wave fa-2x text-success opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bảng danh sách ghi nhận vi phạm -->
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold text-secondary">
+                    <i class="fa-solid fa-list-check me-2"></i>DANH SÁCH VI PHẠM GIAO THÔNG MỚI NHẤT
+                </h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="fetchViolations()">
+                    <i class="fa-solid fa-rotate me-1"></i> Làm mới
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 text-center">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã VP</th>
+                                <th>Họ và Tên</th>
+                                <th>Số CCCD</th>
+                                <th>Chỉ số cồn (mg/L)</th>
+                                <th>Mức vi phạm</th>
+                                <th>Số tiền phạt</th>
+                                <th>Thời gian ghi nhận</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="violationTableBody">
+                            <tr>
+                                <td colspan="8" class="text-muted py-4">Đang tải dữ liệu từ máy chủ...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script gọi API Backend -->
+    <script>
+        const API_URL = 'http://localhost:5000/api/violations';
+
+        async function fetchViolations() {
+            try {
+                const response = await fetch(API_URL);
+                const result = await response.json();
+
+                if (!result.success || !result.data) {
+                    console.error('Không thể lấy dữ liệu vi phạm');
+                    return;
+                }
+
+                const violations = result.data;
+                const tbody = document.getElementById('violationTableBody');
+                tbody.innerHTML = '';
+
+                let totalFines = 0;
+
+                if (violations.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-muted py-4">Chưa có bản ghi vi phạm nào được ghi nhận.</td></tr>';
+                } else {
+                    violations.forEach(v => {
+                        totalFines += parseFloat(v.so_tien_phat || 0);
+
+                        let badgeClass = 'badge-muc1';
+                        if (v.muc_vi_pham === 'Mức 2') badgeClass = 'badge-muc2';
+                        else if (v.muc_vi_pham === 'Mức 3') badgeClass = 'badge-muc3';
+
+                        const formattedDate = new Date(v.thoi_gian).toLocaleString('vi-VN');
+                        const formattedMoney = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v.so_tien_phat);
+
+                        const row = `
+                            <tr>
+                                <td class="fw-bold">#VP_${v.ma_vi_pham}</td>
+                                <td class="fw-bold text-start ps-4">${v.ho_ten}</td>
+                                <td>${v.cccd}</td>
+                                <td class="text-danger fw-bold">${v.chi_so_c_on}</td>
+                                <td><span class="badge ${badgeClass} px-2 py-1">${v.muc_vi_pham}</span></td>
+                                <td class="text-success fw-bold">${formattedMoney}</td>
+                                <td>${formattedDate}</td>
+                                <td><span class="badge bg-secondary">${v.trang_thai_xu_ly}</span></td>
+                            </tr>
+                        `;
+                        tbody.innerHTML += row;
+                    });
+                }
+
+                // Cập nhật thẻ số liệu thống kê
+                document.getElementById('totalViolations').innerText = violations.length;
+                document.getElementById('totalChecks').innerText = violations.length + 2; // Giả lập thêm lượt không cồn
+                document.getElementById('totalFines').innerText = new Intl.NumberFormat('vi-VN').format(totalFines) + ' đ';
+
+            } catch (error) {
+                console.error('Lỗi khi kết nối Backend:', error);
+                document.getElementById('violationTableBody').innerHTML = 
+                    '<tr><td colspan="8" class="text-danger py-4">Lỗi kết nối tới Server Backend (Hãy đảm bảo Node.js đang chạy cổng 5000)!</td></tr>';
+            }
+        }
+
+        // Tự động tải lần đầu và cập nhật tự động mỗi 3 giây
+        fetchViolations();
+        setInterval(fetchViolations, 3000);
+    </script>
+</body>
+</html>
